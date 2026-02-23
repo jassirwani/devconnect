@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevConnect | Profile</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Syne:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="bg-orb bg-orb-1"></div>
+<div class="bg-orb bg-orb-2"></div>
+<header class="topbar">
+    <div class="logo logo-link" role="link" tabindex="0" aria-label="DevConnect Home" onclick="window.location.href='/home.html'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location.href='/home.html';}">
+        <span class="logo-main">Dev<span>Connect</span></span><span class="logo-tagline">Journey to connected experience</span>
+    </div>
+    <nav>
+        <a href="/home.html">Home</a>
+        <a href="/apis.html">APIs</a>
+        <a id="appsNav" href="/applications.html">Applications</a>
+        <a id="profileNav" href="/profile.html">Profile</a>
+        <a id="adminRequestsNav" href="/admin.html#requests" hidden>Consumer Requests</a>
+        <a id="adminPublishingNav" href="/admin.html#publishing" hidden>API Publishing</a>
+        <a href="/consumer-docs.html" target="_blank" rel="noreferrer">Docs + Try It</a>
+        <button class="btn btn-ghost" id="logoutBtn" type="button">Logout</button>
+    </nav>
+</header>
+
+<main class="container">
+    <section class="hero compact">
+        <p class="eyebrow">Developer Profile</p>
+        <h1>Apps, API Subscriptions, and Credentials</h1>
+        <p class="hero-copy">Review your registered consumer applications and their API subscriptions with credential sets.</p>
+    </section>
+
+    <section class="grid two-col">
+        <article id="accountCard" class="card"></article>
+        <article id="credentialsCard" class="card"></article>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Applications and Subscriptions</h2>
+            <p>Each registered application appears with its subscribed APIs and credential sets.</p>
+        </div>
+        <div id="applicationsPanel" class="grid"></div>
+    </section>
+
+    <p id="profileMessage" class="message"></p>
+</main>
+
+<script src="/portal-common.js"></script>
+<script src="/profile.js"></script>
+</body>
+</html>

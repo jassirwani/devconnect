@@ -1,0 +1,95 @@
+openapi: 3.0.3
+info:
+  title: Content API
+  version: v1
+  description: API for reading and creating content posts.
+x-plan: Free
+x-flow:
+  - Register/login to obtain a bearer token.
+  - Call read/write content endpoints with JSON payloads.
+  - Use responses to render content lists and detail views.
+paths:
+  /api/external/posts:
+    get:
+      summary: Get all posts
+      description: Fetches all posts from the content provider.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              example:
+                - id: 1
+                  userId: 1
+                  title: Hello from API
+                  body: Example content body
+    post:
+      summary: Create a post
+      description: Creates a new post object.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePostRequest'
+            example:
+              userId: 1
+              title: New Post Title
+              body: Post content body
+      responses:
+        '200':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+              example:
+                id: 101
+                userId: 1
+                title: New Post Title
+                body: Post content body
+  /api/external/posts/{id}:
+    get:
+      summary: Get one post by ID
+      description: Fetches a single post by id.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: Post identifier.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+              example:
+                id: 1
+                userId: 1
+                title: Hello from API
+                body: Example content body
+components:
+  schemas:
+    CreatePostRequest:
+      type: object
+      properties:
+        userId:
+          type: integer
+        title:
+          type: string
+        body:
+          type: string
+    Post:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        title:
+          type: string
+        body:
+          type: string

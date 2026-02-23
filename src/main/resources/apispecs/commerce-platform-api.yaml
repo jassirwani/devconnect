@@ -1,0 +1,429 @@
+openapi: 3.0.3
+info:
+  title: Commerce Platform API
+  version: v2
+  description: |
+    Comprehensive API for e-commerce integrations including catalog browsing,
+    cart operations, order placement, payment capture, and webhook event delivery.
+x-plan: Business
+x-flow:
+  - Create an app and obtain API credentials from the developer portal.
+  - Use OAuth2 client credentials to get an access token.
+  - Read products, build cart, and place orders using REST endpoints.
+  - Capture payments and track asynchronous order events via webhooks.
+servers:
+  - url: https://api.example-commerce.dev/v2
+security:
+  - oauth2ClientCredentials: []
+tags:
+  - name: Catalog
+  - name: Cart
+  - name: Orders
+  - name: Payments
+  - name: Webhooks
+paths:
+  /products:
+    get:
+      tags: [Catalog]
+      summary: List products
+      description: Returns paginated product catalog with optional filtering and sorting.
+      parameters:
+        - in: query
+          name: q
+          description: Free-text search query.
+          schema:
+            type: string
+        - in: query
+          name: category
+          description: Product category slug.
+          schema:
+            type: string
+        - in: query
+          name: page
+          description: Page number (1-based).
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - in: query
+          name: limit
+          description: Number of results per page.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Product page
+          content:
+            application/json:
+              example:
+                page: 1
+                limit: 20
+                total: 154
+                items:
+                  - id: prod_1001
+                    sku: SNK-001
+                    name: Runner Sneaker
+                    category: footwear
+                    price:
+                      amount: 89.99
+                      currency: USD
+                    stock: 42
+  /products/{productId}:
+    get:
+      tags: [Catalog]
+      summary: Get product details
+      description: Fetches a single product by ID including attributes and media.
+      parameters:
+        - in: path
+          name: productId
+          required: true
+          description: Product identifier.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Product details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+              example:
+                id: prod_1001
+                sku: SNK-001
+                name: Runner Sneaker
+                description: Lightweight daily trainer
+                category: footwear
+                price:
+                  amount: 89.99
+                  currency: USD
+                stock: 42
+                media:
+                  - url: https://cdn.example.com/p/1001-1.jpg
+                    type: image
+        '404':
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /carts:
+    post:
+      tags: [Cart]
+      summary: Create cart
+      description: Creates a new shopping cart for a customer session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCartRequest'
+            example:
+              customerId: cust_1122
+              currency: USD
+      responses:
+        '201':
+          description: Cart created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+              example:
+                id: cart_789
+                customerId: cust_1122
+                currency: USD
+                items: []
+                total:
+                  amount: 0
+                  currency: USD
+  /carts/{cartId}/items:
+    post:
+      tags: [Cart]
+      summary: Add cart item
+      description: Adds a product to an existing cart.
+      parameters:
+        - in: path
+          name: cartId
+          required: true
+          description: Cart identifier.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddCartItemRequest'
+            example:
+              productId: prod_1001
+              quantity: 2
+      responses:
+        '200':
+          description: Updated cart
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+              example:
+                id: cart_789
+                customerId: cust_1122
+                currency: USD
+                items:
+                  - productId: prod_1001
+                    name: Runner Sneaker
+                    quantity: 2
+                    unitPrice:
+                      amount: 89.99
+                      currency: USD
+                total:
+                  amount: 179.98
+                  currency: USD
+  /orders:
+    post:
+      tags: [Orders]
+      summary: Place order
+      description: Converts a cart into an order and reserves stock.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceOrderRequest'
+            example:
+              cartId: cart_789
+              shippingAddress:
+                line1: 200 Market St
+                city: San Francisco
+                state: CA
+                postalCode: "94105"
+                country: US
+              paymentMethodId: pm_abc123
+      responses:
+        '201':
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+              example:
+                id: ord_456
+                status: pending_payment
+                amount:
+                  amount: 179.98
+                  currency: USD
+                createdAt: 2026-02-16T10:20:00Z
+  /orders/{orderId}:
+    get:
+      tags: [Orders]
+      summary: Get order
+      description: Returns order details and fulfillment status.
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          description: Order identifier.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Order details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+              example:
+                id: ord_456
+                status: paid
+                amount:
+                  amount: 179.98
+                  currency: USD
+                createdAt: 2026-02-16T10:20:00Z
+                paidAt: 2026-02-16T10:21:12Z
+  /payments/{orderId}/capture:
+    post:
+      tags: [Payments]
+      summary: Capture payment
+      description: Captures authorized payment for an order.
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          description: Order identifier.
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CapturePaymentRequest'
+            example:
+              amount:
+                amount: 179.98
+                currency: USD
+      responses:
+        '200':
+          description: Payment captured
+          content:
+            application/json:
+              example:
+                paymentId: pay_992
+                orderId: ord_456
+                status: captured
+                capturedAt: 2026-02-16T10:21:12Z
+  /webhooks/subscriptions:
+    post:
+      tags: [Webhooks]
+      summary: Create webhook subscription
+      description: Registers an endpoint to receive order and payment events.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWebhookRequest'
+            example:
+              url: https://myapp.example.com/webhooks/commerce
+              events:
+                - order.created
+                - order.paid
+                - payment.failed
+              secret: whsec_test_123
+      responses:
+        '201':
+          description: Webhook created
+          content:
+            application/json:
+              example:
+                id: wh_339
+                status: active
+                events:
+                  - order.created
+                  - order.paid
+components:
+  securitySchemes:
+    oauth2ClientCredentials:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://auth.example-commerce.dev/oauth/token
+          scopes:
+            products:read: Read product catalog
+            carts:write: Create and update carts
+            orders:write: Place and fetch orders
+            payments:write: Capture payments
+            webhooks:write: Manage webhook subscriptions
+  schemas:
+    Money:
+      type: object
+      properties:
+        amount:
+          type: number
+          format: double
+        currency:
+          type: string
+          example: USD
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+        sku:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        price:
+          $ref: '#/components/schemas/Money'
+        stock:
+          type: integer
+    CreateCartRequest:
+      type: object
+      required: [customerId, currency]
+      properties:
+        customerId:
+          type: string
+        currency:
+          type: string
+    AddCartItemRequest:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+    Cart:
+      type: object
+      properties:
+        id:
+          type: string
+        customerId:
+          type: string
+        currency:
+          type: string
+        items:
+          type: array
+          items:
+            type: object
+        total:
+          $ref: '#/components/schemas/Money'
+    PlaceOrderRequest:
+      type: object
+      required: [cartId, shippingAddress, paymentMethodId]
+      properties:
+        cartId:
+          type: string
+        shippingAddress:
+          type: object
+        paymentMethodId:
+          type: string
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [pending_payment, paid, shipped, cancelled]
+        amount:
+          $ref: '#/components/schemas/Money'
+        createdAt:
+          type: string
+          format: date-time
+        paidAt:
+          type: string
+          format: date-time
+    CapturePaymentRequest:
+      type: object
+      properties:
+        amount:
+          $ref: '#/components/schemas/Money'
+    CreateWebhookRequest:
+      type: object
+      required: [url, events, secret]
+      properties:
+        url:
+          type: string
+          format: uri
+        events:
+          type: array
+          items:
+            type: string
+        secret:
+          type: string
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        traceId:
+          type: string

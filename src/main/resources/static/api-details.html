@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevConnect | API Details</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Syne:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="bg-orb bg-orb-1"></div>
+<div class="bg-orb bg-orb-2"></div>
+<header class="topbar">
+    <div class="logo logo-link" role="link" tabindex="0" aria-label="DevConnect Home" onclick="window.location.href='/home.html'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location.href='/home.html';}">
+        <span class="logo-main">Dev<span>Connect</span></span><span class="logo-tagline">Journey to connected experience</span>
+    </div>
+    <nav>
+        <a href="/home.html">Home</a>
+        <a href="/apis.html">APIs</a>
+        <a id="appsNav" href="/applications.html" hidden>Applications</a>
+        <a id="profileNav" href="/profile.html" hidden>Profile</a>
+        <a id="adminRequestsNav" href="/admin.html#requests" hidden>Consumer Requests</a>
+        <a id="adminPublishingNav" href="/admin.html#publishing" hidden>API Publishing</a>
+        <a href="/consumer-docs.html" target="_blank" rel="noreferrer">Docs + Try It</a>
+        <a id="authAction" href="/auth.html">Register / Login</a>
+        <button class="btn btn-ghost" id="logoutBtn" type="button" hidden>Logout</button>
+    </nav>
+</header>
+
+<main class="container">
+    <section class="hero compact" id="apiHeader"></section>
+    <div class="page-actions">
+        <a id="tryOutTop" class="btn btn-primary" href="/consumer-docs.html" target="_blank" rel="noreferrer">Try Out in Swagger</a>
+    </div>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2>How This API Works</h2>
+        </div>
+        <ol id="flowList" class="card flow-list"></ol>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Endpoints</h2>
+            <p>Each endpoint includes intent, request/response body examples, and required params.</p>
+        </div>
+        <div id="endpoints" class="grid"></div>
+    </section>
+
+    <div class="page-actions">
+        <a id="tryOutBottom" class="btn btn-primary" href="/consumer-docs.html" target="_blank" rel="noreferrer">Try Out in Swagger</a>
+    </div>
+
+    <section class="panel card" id="subscriptionPanel">
+        <h2>Subscribe to API</h2>
+        <p class="small">Select an existing consuming app. Credentials are available on the Applications page for that app.</p>
+        <label>Select application
+            <select id="appSelect"></select>
+        </label>
+        <a class="btn btn-primary" href="/applications.html">Create or Edit Apps</a>
+        <button id="subscribeBtn" class="btn btn-primary" type="button">Subscribe</button>
+        <p id="detailsMessage" class="message"></p>
+    </section>
+</main>
+
+<script src="/portal-common.js"></script>
+<script src="/api-details.js"></script>
+</body>
+</html>

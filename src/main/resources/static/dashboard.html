@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevConnect | APIs</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Syne:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="bg-orb bg-orb-1"></div>
+<div class="bg-orb bg-orb-2"></div>
+<header class="topbar">
+    <div class="logo logo-link" role="link" tabindex="0" aria-label="DevConnect Home" onclick="window.location.href='/home.html'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location.href='/home.html';}">
+        <span class="logo-main">Dev<span>Connect</span></span><span class="logo-tagline">Journey to connected experience</span>
+    </div>
+    <nav>
+        <a href="/home.html">Home</a>
+        <a href="/apis.html">APIs</a>
+        <a id="appsNav" href="/applications.html" hidden>Applications</a>
+        <a id="profileNav" href="/profile.html" hidden>Profile</a>
+        <a id="adminRequestsNav" href="/admin.html#requests" hidden>Consumer Requests</a>
+        <a id="adminPublishingNav" href="/admin.html#publishing" hidden>API Publishing</a>
+        <a href="/consumer-docs.html" target="_blank" rel="noreferrer">Docs + Try It</a>
+        <a id="authAction" href="/auth.html">Register / Login</a>
+        <button class="btn btn-ghost" id="logoutBtn" type="button" hidden>Logout</button>
+    </nav>
+</header>
+
+<main class="container">
+    <section class="hero compact">
+        <p class="eyebrow">Catalog</p>
+        <h1>Available APIs</h1>
+        <p class="hero-copy">Anyone can browse APIs and technical documentation. Login is required only for app management, subscriptions, and profile.</p>
+        <div class="catalog-toolbar">
+            <label>Search APIs
+                <input id="apiSearch" placeholder="Search by API name, plan, or base path">
+            </label>
+            <label>Plan
+                <select id="planFilter">
+                    <option value="">All plans</option>
+                </select>
+            </label>
+        </div>
+    </section>
+
+    <section id="apiList" class="grid three-col"></section>
+    <p id="apiMessage" class="message"></p>
+</main>
+
+<script src="/portal-common.js"></script>
+<script src="/dashboard.js"></script>
+</body>
+</html>

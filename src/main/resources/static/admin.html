@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevConnect | Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Syne:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="bg-orb bg-orb-1"></div>
+<div class="bg-orb bg-orb-2"></div>
+<header class="topbar">
+    <div class="logo logo-link" role="link" tabindex="0" aria-label="DevConnect Home" onclick="window.location.href='/home.html'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location.href='/home.html';}">
+        <span class="logo-main">Dev<span>Connect</span></span><span class="logo-tagline">Journey to connected experience</span>
+    </div>
+    <nav>
+        <a href="/home.html">Home</a>
+        <a href="/apis.html">APIs</a>
+        <a id="appsNav" href="/applications.html" hidden>Applications</a>
+        <a id="profileNav" href="/profile.html" hidden>Profile</a>
+        <a id="adminRequestsNav" href="/admin.html#requests">Consumer Requests</a>
+        <a id="adminPublishingNav" href="/admin.html#publishing">API Publishing</a>
+        <a href="/consumer-docs.html" target="_blank" rel="noreferrer">Docs + Try It</a>
+        <button class="btn btn-ghost" id="logoutBtn" type="button">Logout</button>
+    </nav>
+</header>
+
+<main class="container">
+    <section class="hero compact">
+        <p class="eyebrow">Administration</p>
+        <h1>Consumer, API, and Access Governance</h1>
+        <p class="hero-copy">Manage consumer categories, API publication visibility, app approvals, subscription decisions, and credential revocations.</p>
+    </section>
+
+    <section class="panel" id="publishing">
+        <div class="panel-head">
+            <h2>API Publishing Workspace</h2>
+        </div>
+        <div id="adminApis" class="grid four-col"></div>
+    </section>
+
+    <section class="panel" id="requests">
+        <div class="panel-head">
+            <button id="loadActiveRegistryBtn" class="btn" type="button">Load Active Consumers & Apps</button>
+        </div>
+        <div id="adminApps" class="grid"></div>
+    </section>
+
+    <section class="panel" id="subscriptionRequests">
+        <div class="panel-head">
+        </div>
+        <div id="adminSubscriptions" class="grid"></div>
+    </section>
+
+    <section class="panel" id="consumerRegistry">
+        <div class="panel-head">
+        </div>
+        <div id="adminConsumers" class="grid"></div>
+    </section>
+
+    <section class="panel" id="activeRegistry">
+        <div class="panel-head">
+            <h2>Active Consumers and Applications</h2>
+        </div>
+        <div id="adminActiveRegistry" class="grid"></div>
+    </section>
+
+    <p id="adminMessage" class="message"></p>
+</main>
+
+<script src="/portal-common.js"></script>
+<script src="/admin.js"></script>
+</body>
+</html>

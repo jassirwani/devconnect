@@ -1,0 +1,38 @@
+openapi: 3.0.3
+info:
+  title: Analytics API
+  version: v1
+  description: Usage analytics and engagement metrics for developer applications.
+x-plan: Pro
+x-flow:
+  - Authenticate with bearer token.
+  - Query analytics endpoint to retrieve usage counters.
+  - Use metrics in monitoring dashboards or periodic reports.
+paths:
+  /api/portal/analytics:
+    get:
+      summary: Get analytics snapshot
+      description: Returns high-level usage metrics for the last 24 hours.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsSnapshot'
+              example:
+                dailyActiveDevelopers: 1824
+                requestsLast24Hours: 438120
+                errorRatePercent: 0.18
+components:
+  schemas:
+    AnalyticsSnapshot:
+      type: object
+      properties:
+        dailyActiveDevelopers:
+          type: integer
+        requestsLast24Hours:
+          type: integer
+        errorRatePercent:
+          type: number
+          format: float

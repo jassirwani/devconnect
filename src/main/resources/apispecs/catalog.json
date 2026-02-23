@@ -1,0 +1,49 @@
+{
+  "apis": [
+    {
+      "id": "content-api",
+      "spec": "content-api.yaml",
+      "title": "Content API",
+      "description": "API for reading and creating content posts.",
+      "plan": "Free",
+      "version": "v1",
+      "order": 1
+    },
+    {
+      "id": "analytics-api",
+      "spec": "analytics-api.yaml",
+      "title": "Analytics API",
+      "description": "Usage analytics and engagement metrics for developer applications.",
+      "plan": "Pro",
+      "version": "v1",
+      "order": 2
+    },
+    {
+      "id": "webhooks-api",
+      "spec": "webhooks-api.yaml",
+      "title": "Webhooks API",
+      "description": "Event contract documentation for webhook-enabled integrations.",
+      "plan": "Enterprise",
+      "version": "v1",
+      "order": 3
+    },
+    {
+      "id": "petstore",
+      "spec": "petstore.yaml",
+      "title": "Swagger Petstore",
+      "description": "Reference API for managing pets, including listing, creating, and lookup by ID.",
+      "plan": "Reference",
+      "version": "1.0.0",
+      "order": 4
+    },
+    {
+      "id": "commerce-platform-api",
+      "spec": "commerce-platform-api.yaml",
+      "title": "Commerce Platform API",
+      "description": "Comprehensive commerce API covering catalog, cart, orders, payments, and webhooks.",
+      "plan": "Business",
+      "version": "v2",
+      "order": 5
+    }
+  ]
+}

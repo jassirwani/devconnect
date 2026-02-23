@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevConnect | Home</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Syne:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="bg-orb bg-orb-1"></div>
+<div class="bg-orb bg-orb-2"></div>
+<header class="topbar">
+    <div class="logo logo-link" role="link" tabindex="0" aria-label="DevConnect Home" onclick="window.location.href='/home.html'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location.href='/home.html';}">
+        <span class="logo-main">Dev<span>Connect</span></span><span class="logo-tagline">Journey to connected experience</span>
+    </div>
+    <nav>
+        <a href="/home.html">Home</a>
+        <a href="/apis.html">APIs</a>
+        <a id="appsNav" href="/applications.html" hidden>Applications</a>
+        <a id="profileNav" href="/profile.html" hidden>Profile</a>
+        <a id="adminRequestsNav" href="/admin.html#requests" hidden>Consumer Requests</a>
+        <a id="adminPublishingNav" href="/admin.html#publishing" hidden>API Publishing</a>
+        <a href="/consumer-docs.html" target="_blank" rel="noreferrer">Docs + Try It</a>
+        <a id="authAction" href="/auth.html">Register / Login</a>
+        <button class="btn btn-ghost" id="logoutBtn" type="button" hidden>Logout</button>
+    </nav>
+</header>
+
+<main class="container">
+    <section class="hero">
+        <p class="eyebrow">Developer API Platform</p>
+        <h1>Build with DevConnect from discovery to integration</h1>
+        <p class="hero-copy">DevConnect is a developer portal for API discovery, app onboarding, subscriptions, credentials, and interactive testing. Use it to quickly connect your apps to managed APIs with a clear workflow.</p>
+        <div class="home-actions">
+            <a class="btn btn-primary" href="/apis.html">Explore API Catalog</a>
+            <a class="btn" id="homeAuthCta" href="/auth.html">Register / Login</a>
+        </div>
+    </section>
+
+    <section class="grid three-col">
+        <article class="card home-tile">
+            <h3>What DevConnect provides</h3>
+            <p class="small">Browse API products, review technical docs, register consumer apps, subscribe apps to APIs, and manage credential lifecycle in one place.</p>
+        </article>
+        <article class="card home-tile">
+            <h3>Who should use it</h3>
+            <p class="small">Developers, integration teams, and API consumers who need fast onboarding, clear documentation, and centralized app/subscription management.</p>
+        </article>
+        <article class="card home-tile">
+            <h3>How to start</h3>
+            <p class="small">Begin with API discovery, create your app, subscribe to APIs, then validate requests in Docs + Try It before production integration.</p>
+        </article>
+    </section>
+
+    <section class="panel">
+        <article class="card home-journey-card">
+            <h2>Journey Through the Portal</h2>
+            <ol class="flow-list">
+                <li>Explore the API Catalog and shortlist products that match your use case.</li>
+                <li>Register/Login and create a consumer application.</li>
+                <li>Open API details and subscribe your application to selected APIs.</li>
+                <li>Generate credentials and validate endpoints from Docs + Try It.</li>
+                <li>Track your app and subscriptions from Applications and Profile pages.</li>
+            </ol>
+        </article>
+    </section>
+</main>
+
+<script src="/portal-common.js"></script>
+<script>
+    const appsNav = document.getElementById('appsNav');
+    const profileNav = document.getElementById('profileNav');
+    const adminRequestsNav = document.getElementById('adminRequestsNav');
+    const adminPublishingNav = document.getElementById('adminPublishingNav');
+    const authAction = document.getElementById('authAction');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const homeAuthCta = document.getElementById('homeAuthCta');
+
+    applyAuthNav(appsNav, profileNav, authAction, logoutBtn, adminRequestsNav, adminPublishingNav);
+    const authenticated = isAuthenticated();
+    if (homeAuthCta) {
+        homeAuthCta.hidden = authenticated;
+    }
+</script>
+</body>
+</html>

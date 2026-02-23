@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+
+# Build output
+/target/
+
+# Local runtime data
+/data/*.mv.db
+/data/*.trace.db
+
+# IDE local state
+/.idea/
+*.iml
+
+# Logs
+*.log
