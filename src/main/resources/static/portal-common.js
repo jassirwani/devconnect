@@ -70,6 +70,15 @@ function setMessage(element, text, isError = false) {
     element.classList.toggle('error', Boolean(isError));
 }
 
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 async function apiFetch(path, options = {}) {
     const response = await fetch(path, {
         ...options,
@@ -80,7 +89,14 @@ async function apiFetch(path, options = {}) {
     });
 
     const raw = await response.text();
-    const body = raw ? JSON.parse(raw) : null;
+    let body = null;
+    if (raw) {
+        try {
+            body = JSON.parse(raw);
+        } catch (error) {
+            body = { message: raw };
+        }
+    }
 
     if (!response.ok) {
         const message = body?.error || body?.message || 'Request failed';

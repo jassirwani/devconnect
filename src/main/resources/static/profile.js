@@ -38,13 +38,13 @@ applyActiveNav();
 
 function renderAccount(profile) {
     accountCard.innerHTML = `
-        <h2>${profile.fullName}</h2>
-        <p class="small">Developer ID: ${profile.id}</p>
-        <p class="small">Email: ${profile.email}</p>
-        <p class="small">Company: ${profile.company}</p>
-        <p class="small">Role: ${profile.role || 'CONSUMER'}</p>
-        <p class="small">Consumer Category: ${profile.consumerCategory || 'EXTERNAL'}</p>
-        <p class="small">Use case: ${profile.useCase}</p>
+        <h2>${escapeHtml(profile.fullName)}</h2>
+        <p class="small">Developer ID: ${escapeHtml(profile.id)}</p>
+        <p class="small">Email: ${escapeHtml(profile.email)}</p>
+        <p class="small">Company: ${escapeHtml(profile.company)}</p>
+        <p class="small">Role: ${escapeHtml(profile.role || 'CONSUMER')}</p>
+        <p class="small">Consumer Category: ${escapeHtml(profile.consumerCategory || 'EXTERNAL')}</p>
+        <p class="small">Use case: ${escapeHtml(profile.useCase)}</p>
     `;
 }
 
@@ -69,14 +69,25 @@ function buildSubscriptionBlock(subscription, catalogMap) {
     const block = document.createElement('article');
     block.className = 'card subscribed-tile';
     block.innerHTML = `
-        <p class="chip">${plan}</p>
-        <h4>${subscription.apiName}</h4>
-        <p class="status-chip">${subscription.status}</p>
-        <p class="small">Subscribed on: ${subscribedDate}</p>
+        <p class="chip">${escapeHtml(plan)}</p>
+        <h4>${escapeHtml(subscription.apiName)}</h4>
+        <p class="status-chip">${escapeHtml(subscription.status)}</p>
+        <p class="small">Subscribed on: ${escapeHtml(subscribedDate)}</p>
+        ${renderSubscriptionScopeSummary(subscription)}
         <a class="btn btn-primary" href="/api-details.html?apiId=${encodeURIComponent(subscription.apiId)}">View API Details</a>
     `;
 
     return block;
+}
+
+function renderSubscriptionScopeSummary(subscription) {
+    const endpointSelections = Array.isArray(subscription.endpointSelections) ? subscription.endpointSelections : [];
+    if (!endpointSelections.length) {
+        return '';
+    }
+
+    const fieldCount = endpointSelections.reduce((count, endpoint) => count + ((endpoint.responseFields || []).length), 0);
+    return `<p class="small scope-inline-summary">Approved/requested scope: ${endpointSelections.length} endpoint${endpointSelections.length === 1 ? '' : 's'}, ${fieldCount} response field${fieldCount === 1 ? '' : 's'}.</p>`;
 }
 
 function buildApplicationCard(app, catalogMap) {
@@ -97,10 +108,10 @@ function buildApplicationCard(app, catalogMap) {
         : '<p class="small">No subscribed APIs yet for this application.</p>';
 
     card.innerHTML = `
-        <p class="chip ${appStatusClass}">${appStatus}</p>
-        <h3>${app.appName}</h3>
-        <p class="small">Application ID: ${app.appId}</p>
-        <p class="small">${app.appDescription || 'No description provided.'}</p>
+        <p class="chip ${appStatusClass}">${escapeHtml(appStatus)}</p>
+        <h3>${escapeHtml(app.appName)}</h3>
+        <p class="small">Application ID: ${escapeHtml(app.appId)}</p>
+        <p class="small">${escapeHtml(app.appDescription || 'No description provided.')}</p>
         <p class="small">Subscribed APIs: ${subscriptions.length}</p>
         <p class="small">Credentials are available on the Applications page.</p>
         <div class="grid two-col app-subscriptions"></div>

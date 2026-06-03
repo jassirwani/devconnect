@@ -1,6 +1,7 @@
 package com.portal.devconnect.service;
 
 import com.portal.devconnect.dto.auth.AuthResponse;
+import com.portal.devconnect.dto.auth.ForgotPasswordConfirmRequest;
 import com.portal.devconnect.dto.auth.ForgotPasswordRequest;
 import com.portal.devconnect.dto.auth.LoginRequest;
 import com.portal.devconnect.dto.auth.RegisterRequest;
@@ -10,11 +11,17 @@ import com.portal.devconnect.model.DeveloperAccount;
 import com.portal.devconnect.model.DeveloperCredential;
 import com.portal.devconnect.persistence.entity.AuthTokenEntity;
 import com.portal.devconnect.persistence.entity.DeveloperAccountEntity;
+import com.portal.devconnect.persistence.entity.PasswordResetTokenEntity;
 import com.portal.devconnect.persistence.repository.AuthTokenRepository;
 import com.portal.devconnect.persistence.repository.DeveloperAccountRepository;
+import com.portal.devconnect.persistence.repository.PasswordResetTokenRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Optional;
@@ -33,15 +40,21 @@ public class AuthService {
     public static final String CNTXT_DOMAIN_SUFFIX = "@cntxt.com";
     public static final String CNTXT_COMPANY = "CNTXT";
 
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
+    private static final int RESET_CODE_EXPIRY_MINUTES = 10;
 
     private final DeveloperAccountRepository accountRepository;
     private final AuthTokenRepository authTokenRepository;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    private final SecureRandom secureRandom = new SecureRandom();
 
     public AuthService(DeveloperAccountRepository accountRepository,
-                       AuthTokenRepository authTokenRepository) {
+                       AuthTokenRepository authTokenRepository,
+                       PasswordResetTokenRepository passwordResetTokenRepository) {
         this.accountRepository = accountRepository;
         this.authTokenRepository = authTokenRepository;
+        this.passwordResetTokenRepository = passwordResetTokenRepository;
     }
 
     public AuthResponse register(RegisterRequest request) {
@@ -125,12 +138,52 @@ public class AuthService {
         );
     }
 
-    public void resetPassword(ForgotPasswordRequest request) {
+    @Transactional
+    public void requestPasswordReset(ForgotPasswordRequest request) {
         String normalizedEmail = normalizeEmail(request.getEmail());
-        DeveloperAccountEntity entity = accountRepository.findByEmail(normalizedEmail)
-                .orElseThrow(() -> new BadRequestException("No developer account found for this email"));
-        entity.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
-        accountRepository.save(entity);
+        Optional<DeveloperAccountEntity> accountOptional = accountRepository.findByEmail(normalizedEmail);
+        if (accountOptional.isEmpty()) {
+            return;
+        }
+
+        DeveloperAccountEntity account = accountOptional.get();
+        Instant now = Instant.now();
+        passwordResetTokenRepository.findByAccountIdAndUsedAtIsNull(account.getId()).forEach(token -> {
+            token.setUsedAt(now);
+            passwordResetTokenRepository.save(token);
+        });
+
+        String resetCode = generateResetCode();
+        PasswordResetTokenEntity token = new PasswordResetTokenEntity();
+        token.setId("prt_" + UUID.randomUUID().toString().replace("-", ""));
+        token.setAccountId(account.getId());
+        token.setCodeHash(passwordEncoder.encode(resetCode));
+        token.setCreatedAt(now);
+        token.setExpiresAt(now.plusSeconds(RESET_CODE_EXPIRY_MINUTES * 60L));
+        passwordResetTokenRepository.save(token);
+
+        log.info("Password reset code generated for account {}. Code: {}", account.getEmail(), resetCode);
+    }
+
+    @Transactional
+    public void confirmPasswordReset(ForgotPasswordConfirmRequest request) {
+        String normalizedEmail = normalizeEmail(request.getEmail());
+        DeveloperAccountEntity account = accountRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new BadRequestException("Invalid reset code or email"));
+
+        PasswordResetTokenEntity token = passwordResetTokenRepository
+                .findFirstByAccountIdAndUsedAtIsNullAndExpiresAtAfterOrderByCreatedAtDesc(account.getId(), Instant.now())
+                .orElseThrow(() -> new BadRequestException("Invalid reset code or email"));
+
+        if (!passwordEncoder.matches(request.getResetCode().trim(), token.getCodeHash())) {
+            throw new BadRequestException("Invalid reset code or email");
+        }
+
+        account.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        accountRepository.save(account);
+
+        token.setUsedAt(Instant.now());
+        passwordResetTokenRepository.save(token);
     }
 
     public DeveloperAccount getAuthenticatedAccount(String authorizationHeader) {
@@ -232,5 +285,10 @@ public class AuthService {
             return ACCOUNT_STATUS_APPROVED;
         }
         return accountStatus.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private String generateResetCode() {
+        int value = secureRandom.nextInt(1_000_000);
+        return String.format("%06d", value);
     }
 }

@@ -85,14 +85,17 @@ function openActionModal({
 }
 
 async function openEditModal(app) {
+    const safeAppName = escapeHtml(app.appName || '');
+    const safeAppDescription = escapeHtml(app.appDescription || '');
+
     const result = await openActionModal({
         title: 'Edit Application',
         bodyHtml: `
             <label>Application Name
-                <input id="editAppName" value="${app.appName || ''}" />
+                <input id="editAppName" value="${safeAppName}" />
             </label>
             <label>Application Description
-                <input id="editAppDescription" value="${app.appDescription || ''}" />
+                <input id="editAppDescription" value="${safeAppDescription}" />
             </label>
         `,
         confirmLabel: 'Save Changes',
@@ -117,8 +120,8 @@ async function openEditModal(app) {
 async function openUnsubscribeModal(appName, apiName) {
     const action = await openActionModal({
         title: 'Remove API Subscription',
-        bodyHtml: `<p class="small">Application: <strong>${appName}</strong></p>
-                   <p class="small">API: <strong>${apiName}</strong></p>
+        bodyHtml: `<p class="small">Application: <strong>${escapeHtml(appName)}</strong></p>
+                   <p class="small">API: <strong>${escapeHtml(apiName)}</strong></p>
                    <p class="small">This will remove the subscription and save changes.</p>`,
         confirmLabel: 'Remove & Save',
         confirmClass: 'btn-danger'
@@ -131,6 +134,9 @@ function buildAppTile(app) {
     const subscriptions = Array.isArray(appProfile.subscriptions) ? appProfile.subscriptions : [];
     const subscriptionCount = app.subscriptionCount || 0;
     const appStatus = (app.status || 'PENDING').toUpperCase();
+    const safeAppName = escapeHtml(app.appName || '');
+    const safeAppDescription = escapeHtml(app.appDescription || 'No description provided.');
+
     let appStatusClass = 'chip-status-approved';
     if (appStatus === 'REVOKED' || appStatus === 'REJECTED') {
         appStatusClass = 'chip-status-revoked';
@@ -138,15 +144,20 @@ function buildAppTile(app) {
     if (appStatus === 'PENDING') {
         appStatusClass = 'chip-status-pending';
     }
+
     const subscribedApisMarkup = subscriptions.length
         ? `<ul class="app-api-list">${subscriptions.map((subscription) => `
             <li>
-                <span class="api-pill">${subscription.apiName}</span>
-                <button class="btn btn-danger btn-small" type="button" data-unsubscribe-api-id="${subscription.apiId}">
+                <span>
+                    <span class="api-pill">${escapeHtml(subscription.apiName || 'Unknown API')}</span>
+                    ${renderSubscriptionScopeSummary(subscription)}
+                </span>
+                <button class="btn btn-danger btn-small" type="button" data-unsubscribe-api-id="${escapeHtml(subscription.apiId || '')}">
                     Remove
                 </button>
             </li>`).join('')}</ul>`
         : '<p class="small">No subscribed APIs yet.</p>';
+
     const credentialsMarkup = appProfile.clientId
         ? `<div class="credentials-toolbar">
                <button class="icon-btn icon-btn-secondary" type="button" data-toggle-credentials aria-label="Show credentials" title="Show credentials">
@@ -159,9 +170,9 @@ function buildAppTile(app) {
                </button>
            </div>
            <div class="credential-cards" data-credentials-block hidden>
-               <div class="credential-card credential-card-client"><p>Client ID</p><code>${appProfile.clientId}</code></div>
-               <div class="credential-card credential-card-secret"><p>Client Secret</p><code>${appProfile.clientSecret}</code></div>
-               <div class="credential-card credential-card-key"><p>API Key</p><code>${appProfile.apiKey}</code></div>
+               <div class="credential-card credential-card-client"><p>Client ID</p><code>${escapeHtml(appProfile.clientId)}</code></div>
+               <div class="credential-card credential-card-secret"><p>Client Secret</p><code>${escapeHtml(appProfile.clientSecret)}</code></div>
+               <div class="credential-card credential-card-key"><p>API Key</p><code>${escapeHtml(appProfile.apiKey)}</code></div>
            </div>`
         : `<p class="small">Credentials will be issued after admin approval and first approved subscription.</p>
            <button class="icon-btn icon-btn-accent" type="button" data-regenerate-credentials>
@@ -176,8 +187,8 @@ function buildAppTile(app) {
             <p class="chip ${appStatusClass}">${appStatus}</p>
             <p class="app-subscription-pill">${subscriptionCount} Subscription${subscriptionCount === 1 ? '' : 's'}</p>
         </div>
-        <h3>${app.appName}</h3>
-        <p class="small">${app.appDescription || 'No description provided.'}</p>
+        <h3>${safeAppName}</h3>
+        <p class="small">${safeAppDescription}</p>
         <div class="app-section">
             <p class="small app-section-title">Credential Set</p>
             ${credentialsMarkup}
@@ -188,7 +199,7 @@ function buildAppTile(app) {
         </div>
         <div class="app-actions">
             <a class="btn btn-primary" href="/apis.html">Browse APIs to Subscribe</a>
-            <button class="btn" data-edit="${app.appId}">Edit App</button>
+            <button class="btn" data-edit="${escapeHtml(app.appId)}">Edit App</button>
         </div>
     `;
 
@@ -253,7 +264,7 @@ function buildAppTile(app) {
         regenerateBtn.addEventListener('click', async () => {
             const confirmed = await openActionModal({
                 title: 'Regenerate Credentials',
-                bodyHtml: `<p class="small">Application: <strong>${app.appName}</strong></p>
+                bodyHtml: `<p class="small">Application: <strong>${safeAppName}</strong></p>
                            <p class="small">This will replace the existing credential set with a fresh one.</p>`,
                 confirmLabel: 'Regenerate',
                 confirmClass: 'btn-danger'
@@ -295,6 +306,16 @@ function buildAppTile(app) {
     }
 
     return tile;
+}
+
+function renderSubscriptionScopeSummary(subscription) {
+    const endpointSelections = Array.isArray(subscription.endpointSelections) ? subscription.endpointSelections : [];
+    if (!endpointSelections.length) {
+        return '';
+    }
+
+    const fieldCount = endpointSelections.reduce((count, endpoint) => count + ((endpoint.responseFields || []).length), 0);
+    return `<p class="small scope-inline-summary">${endpointSelections.length} endpoint${endpointSelections.length === 1 ? '' : 's'} / ${fieldCount} field${fieldCount === 1 ? '' : 's'} requested</p>`;
 }
 
 async function loadApps() {

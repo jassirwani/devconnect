@@ -128,11 +128,7 @@ public class DeveloperPortalController {
     public ResponseEntity<SubscriptionResponse> subscribe(@RequestHeader("Authorization") String authorizationHeader,
                                                           @Valid @RequestBody SubscriptionRequest request) {
         DeveloperAccount account = authService.getAuthenticatedAccount(authorizationHeader);
-        return ResponseEntity.ok(portalService.subscribe(
-                request.getApiId(),
-                request.getAppId(),
-                account
-        ));
+        return ResponseEntity.ok(portalService.subscribe(request, account));
     }
 
     @DeleteMapping("/apps/{appId}/subscriptions/{apiId}")

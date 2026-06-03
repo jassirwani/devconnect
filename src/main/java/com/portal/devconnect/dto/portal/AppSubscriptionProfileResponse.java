@@ -1,6 +1,7 @@
 package com.portal.devconnect.dto.portal;
 
 import java.time.Instant;
+import java.util.List;
 
 public class AppSubscriptionProfileResponse {
     private final String apiId;
@@ -10,6 +11,7 @@ public class AppSubscriptionProfileResponse {
     private final String clientId;
     private final String clientSecret;
     private final String apiKey;
+    private final List<EndpointScopeSelection> endpointSelections;
 
     public AppSubscriptionProfileResponse(String apiId,
                                           String apiName,
@@ -17,7 +19,8 @@ public class AppSubscriptionProfileResponse {
                                           Instant subscribedAt,
                                           String clientId,
                                           String clientSecret,
-                                          String apiKey) {
+                                          String apiKey,
+                                          List<EndpointScopeSelection> endpointSelections) {
         this.apiId = apiId;
         this.apiName = apiName;
         this.status = status;
@@ -25,6 +28,7 @@ public class AppSubscriptionProfileResponse {
         this.clientId = clientId;
         this.clientSecret = clientSecret;
         this.apiKey = apiKey;
+        this.endpointSelections = endpointSelections;
     }
 
     public String getApiId() {
@@ -53,5 +57,9 @@ public class AppSubscriptionProfileResponse {
 
     public String getApiKey() {
         return apiKey;
+    }
+
+    public List<EndpointScopeSelection> getEndpointSelections() {
+        return endpointSelections;
     }
 }

@@ -1,6 +1,7 @@
 package com.portal.devconnect.controller;
 
 import com.portal.devconnect.dto.auth.AuthResponse;
+import com.portal.devconnect.dto.auth.ForgotPasswordConfirmRequest;
 import com.portal.devconnect.dto.auth.ForgotPasswordRequest;
 import com.portal.devconnect.dto.auth.LoginRequest;
 import com.portal.devconnect.dto.auth.RegisterRequest;
@@ -39,10 +40,17 @@ public class AuthController {
         return ResponseEntity.ok(authService.login(request));
     }
 
-    @PostMapping("/forgot-password")
-    @Operation(summary = "Reset password with registered email")
-    public ResponseEntity<Map<String, String>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
-        authService.resetPassword(request);
+    @PostMapping("/forgot-password/request")
+    @Operation(summary = "Request password reset code")
+    public ResponseEntity<Map<String, String>> requestForgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        authService.requestPasswordReset(request);
+        return ResponseEntity.ok(Map.of("message", "If the account exists, a reset code has been issued."));
+    }
+
+    @PostMapping("/forgot-password/confirm")
+    @Operation(summary = "Confirm password reset using reset code")
+    public ResponseEntity<Map<String, String>> confirmForgotPassword(@Valid @RequestBody ForgotPasswordConfirmRequest request) {
+        authService.confirmPasswordReset(request);
         return ResponseEntity.ok(Map.of("message", "Password updated successfully"));
     }
 }

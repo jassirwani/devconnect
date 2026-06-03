@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
+import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
@@ -43,6 +44,10 @@ public class ApiSubscriptionEntity {
 
     @Column(name = "subscribed_at", nullable = false)
     private Instant subscribedAt;
+
+    @Lob
+    @Column(name = "requested_scope")
+    private String requestedScope;
 
     public ApiSubscriptionEntity() {
     }
@@ -89,5 +94,13 @@ public class ApiSubscriptionEntity {
 
     public void setSubscribedAt(Instant subscribedAt) {
         this.subscribedAt = subscribedAt;
+    }
+
+    public String getRequestedScope() {
+        return requestedScope;
+    }
+
+    public void setRequestedScope(String requestedScope) {
+        this.requestedScope = requestedScope;
     }
 }

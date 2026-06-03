@@ -1,13 +1,19 @@
 package com.portal.devconnect.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.portal.devconnect.dto.portal.AppCreateRequest;
 import com.portal.devconnect.dto.portal.AppProfileResponse;
 import com.portal.devconnect.dto.portal.AppSubscriptionProfileResponse;
 import com.portal.devconnect.dto.portal.AppSummaryResponse;
 import com.portal.devconnect.dto.portal.AppUpdateRequest;
 import com.portal.devconnect.dto.portal.ApiDetailResponse;
+import com.portal.devconnect.dto.portal.ApiEndpointDoc;
 import com.portal.devconnect.dto.portal.CredentialRegenerationResponse;
+import com.portal.devconnect.dto.portal.EndpointScopeSelection;
 import com.portal.devconnect.dto.portal.ProfileResponse;
+import com.portal.devconnect.dto.portal.SubscriptionRequest;
 import com.portal.devconnect.dto.portal.SubscriptionResponse;
 import com.portal.devconnect.exception.BadRequestException;
 import com.portal.devconnect.model.ApiProduct;
@@ -24,11 +30,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -42,11 +52,13 @@ public class DeveloperPortalService {
     public static final String SUB_STATUS_ACTIVE = "ACTIVE";
     public static final String SUB_STATUS_DECLINED = "DECLINED";
     public static final String SUB_STATUS_REVOKED = "REVOKED";
+    public static final String HR_WORKFORCE_API_ID = "hr-workforce-api";
 
     private final ApiSpecCatalogService specCatalogService;
     private final ConsumerAppRepository consumerAppRepository;
     private final ApiSubscriptionRepository apiSubscriptionRepository;
     private final ApiPublicationRepository apiPublicationRepository;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public DeveloperPortalService(ApiSpecCatalogService specCatalogService,
                                   ConsumerAppRepository consumerAppRepository,
@@ -152,11 +164,14 @@ public class DeveloperPortalService {
     }
 
     @Transactional
-    public SubscriptionResponse subscribe(String apiId, String appId, DeveloperAccount account) {
+    public SubscriptionResponse subscribe(SubscriptionRequest request, DeveloperAccount account) {
+        String apiId = request.getApiId();
+        String appId = request.getAppId();
         if (!isApiVisibleToCategory(apiId, account.getConsumerCategory())) {
             throw new BadRequestException("This API is unavailable for your consumer category or currently unpublished.");
         }
 
+        ApiDetailResponse apiDetails = specCatalogService.getDetails(apiId);
         String apiName = specCatalogService.getApiName(apiId);
         List<ConsumerAppEntity> apps = consumerAppRepository.findByDeveloperIdOrderByCreatedAtDesc(account.getId());
         if (apps.isEmpty()) {
@@ -172,12 +187,19 @@ public class DeveloperPortalService {
             throw new BadRequestException("Application '" + app.getAppName() + "' is already subscribed to " + apiName);
         }
 
+        List<EndpointScopeSelection> normalizedSelections = normalizeEndpointSelections(
+                apiId,
+                apiDetails,
+                request.getEndpointSelections()
+        );
+
         ApiSubscriptionEntity subscription = new ApiSubscriptionEntity();
         subscription.setDeveloperId(account.getId());
         subscription.setAppId(app.getAppId());
         subscription.setApiId(apiId);
         subscription.setStatus(SUB_STATUS_PENDING);
         subscription.setSubscribedAt(Instant.now());
+        subscription.setRequestedScope(serializeEndpointSelections(normalizedSelections));
         apiSubscriptionRepository.save(subscription);
 
         return new SubscriptionResponse(
@@ -189,7 +211,8 @@ public class DeveloperPortalService {
                 subscription.getSubscribedAt(),
                 null,
                 null,
-                null
+                null,
+                normalizedSelections
         );
     }
 
@@ -252,7 +275,8 @@ public class DeveloperPortalService {
                                     subscription.getSubscribedAt(),
                                     credentials == null ? null : credentials.getClientId(),
                                     credentials == null ? null : credentials.getClientSecret(),
-                                    credentials == null ? null : credentials.getApiKey()
+                                    credentials == null ? null : credentials.getApiKey(),
+                                    parseEndpointSelections(subscription.getRequestedScope())
                             ))
                             .toList();
 
@@ -433,6 +457,23 @@ public class DeveloperPortalService {
         return apiSubscriptionRepository.save(subscription);
     }
 
+    public List<EndpointScopeSelection> parseEndpointSelections(String requestedScopeJson) {
+        if (requestedScopeJson == null || requestedScopeJson.isBlank()) {
+            return List.of();
+        }
+
+        try {
+            List<EndpointScopeSelection> selections = objectMapper.readValue(
+                    requestedScopeJson,
+                    new TypeReference<List<EndpointScopeSelection>>() {
+                    }
+            );
+            return selections == null ? List.of() : List.copyOf(selections);
+        } catch (JsonProcessingException ex) {
+            throw new BadRequestException("Stored endpoint access scope could not be read.");
+        }
+    }
+
     private String resolveSubscriptionStatus(String status) {
         if (status == null || status.isBlank()) {
             return SUB_STATUS_PENDING;
@@ -450,5 +491,105 @@ public class DeveloperPortalService {
 
     private String generateId(String prefix, int length) {
         return prefix + UUID.randomUUID().toString().replace("-", "").substring(0, length);
+    }
+
+    private List<EndpointScopeSelection> normalizeEndpointSelections(String apiId,
+                                                                     ApiDetailResponse apiDetails,
+                                                                     List<EndpointScopeSelection> endpointSelections) {
+        boolean requiresScopedSelection = HR_WORKFORCE_API_ID.equals(apiId);
+        if (endpointSelections == null || endpointSelections.isEmpty()) {
+            if (requiresScopedSelection) {
+                throw new BadRequestException("Select at least one HR endpoint and one response field for each selected endpoint.");
+            }
+            return List.of();
+        }
+
+        Map<String, ApiEndpointDoc> endpointByOperationId = new LinkedHashMap<>();
+        for (ApiEndpointDoc endpoint : apiDetails.getEndpoints()) {
+            endpointByOperationId.put(endpoint.getOperationId(), endpoint);
+        }
+
+        List<EndpointScopeSelection> normalizedSelections = new ArrayList<>();
+        Set<String> seenOperationIds = new LinkedHashSet<>();
+        for (EndpointScopeSelection selection : endpointSelections) {
+            String operationId = normalizeRequiredValue(selection == null ? null : selection.getOperationId(), "Endpoint selection is missing an operation id.");
+            if (!seenOperationIds.add(operationId)) {
+                throw new BadRequestException("Duplicate endpoint selection detected for operation: " + operationId);
+            }
+
+            ApiEndpointDoc endpoint = endpointByOperationId.get(operationId);
+            if (endpoint == null) {
+                throw new BadRequestException("Unknown endpoint selected for API subscription: " + operationId);
+            }
+
+            List<String> allowedFields = endpoint.getResponseFields() == null ? List.of() : endpoint.getResponseFields();
+            List<String> normalizedFields = normalizeRequestedFields(endpoint, selection.getResponseFields(), allowedFields);
+            normalizedSelections.add(new EndpointScopeSelection(
+                    operationId,
+                    endpoint.getMethod(),
+                    endpoint.getPath(),
+                    endpoint.getPurpose(),
+                    normalizedFields
+            ));
+        }
+
+        if (requiresScopedSelection && normalizedSelections.isEmpty()) {
+            throw new BadRequestException("Select at least one HR endpoint and one response field for each selected endpoint.");
+        }
+
+        return List.copyOf(normalizedSelections);
+    }
+
+    private List<String> normalizeRequestedFields(ApiEndpointDoc endpoint,
+                                                  List<String> requestedFields,
+                                                  List<String> allowedFields) {
+        if (allowedFields.isEmpty()) {
+            if (requestedFields == null || requestedFields.isEmpty()) {
+                return List.of();
+            }
+            throw new BadRequestException("Selected endpoint does not expose response fields: " + endpoint.getOperationId());
+        }
+
+        if (requestedFields == null || requestedFields.isEmpty()) {
+            throw new BadRequestException("Select at least one response field for endpoint: " + endpoint.getMethod() + " " + endpoint.getPath());
+        }
+
+        Set<String> requestedSet = new LinkedHashSet<>();
+        for (String requestedField : requestedFields) {
+            String normalizedField = requestedField == null ? "" : requestedField.trim();
+            if (!normalizedField.isEmpty()) {
+                requestedSet.add(normalizedField);
+            }
+        }
+        if (requestedSet.isEmpty()) {
+            throw new BadRequestException("Select at least one response field for endpoint: " + endpoint.getMethod() + " " + endpoint.getPath());
+        }
+
+        List<String> normalizedFields = allowedFields.stream()
+                .filter(requestedSet::contains)
+                .toList();
+        if (normalizedFields.size() != requestedSet.size()) {
+            throw new BadRequestException("One or more selected response fields are invalid for endpoint: " + endpoint.getMethod() + " " + endpoint.getPath());
+        }
+        return normalizedFields;
+    }
+
+    private String serializeEndpointSelections(List<EndpointScopeSelection> endpointSelections) {
+        if (endpointSelections == null || endpointSelections.isEmpty()) {
+            return null;
+        }
+
+        try {
+            return objectMapper.writeValueAsString(endpointSelections);
+        } catch (JsonProcessingException ex) {
+            throw new BadRequestException("Unable to store endpoint access scope.");
+        }
+    }
+
+    private String normalizeRequiredValue(String value, String message) {
+        if (value == null || value.trim().isEmpty()) {
+            throw new BadRequestException(message);
+        }
+        return value.trim();
     }
 }

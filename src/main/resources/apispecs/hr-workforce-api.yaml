@@ -1,0 +1,446 @@
+openapi: 3.0.3
+info:
+  title: HR Workforce API
+  version: v1
+  description: >
+    Human resources API for retrieving employee profile, address, payroll,
+    dependents, benefits, and time-off information for internal HR-integrated
+    applications.
+x-plan: Enterprise
+x-flow:
+  - Authenticate with a workforce integration token scoped to HR data access.
+  - Retrieve employee master records and the related payroll or dependent resources you need.
+  - Use the returned data to power onboarding, payroll reconciliation, or employee self-service experiences.
+paths:
+  /api/hr/employees:
+    get:
+      operationId: searchEmployees
+      summary: Search employees
+      description: Returns employee profile summaries filtered by department, employment status, or work location.
+      parameters:
+        - in: query
+          name: department
+          schema:
+            type: string
+          description: Department code or business unit name.
+        - in: query
+          name: employmentStatus
+          schema:
+            type: string
+            enum: [ACTIVE, ON_LEAVE, TERMINATED]
+          description: Current employment status filter.
+        - in: query
+          name: locationCode
+          schema:
+            type: string
+          description: Office or location code.
+      responses:
+        '200':
+          description: Employee search results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  employees:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/EmployeeSummary'
+                  resultCount:
+                    type: integer
+              example:
+                employees:
+                  - employeeId: EMP-10452
+                    workerNumber: "100452"
+                    fullName: Sara Al-Harbi
+                    department: Finance
+                    jobTitle: Senior Financial Analyst
+                    employmentStatus: ACTIVE
+                    managerEmployeeId: EMP-10008
+                    workLocation: Riyadh HQ
+                  - employeeId: EMP-10618
+                    workerNumber: "100618"
+                    fullName: Omar Nasser
+                    department: Finance
+                    jobTitle: Payroll Specialist
+                    employmentStatus: ACTIVE
+                    managerEmployeeId: EMP-10008
+                    workLocation: Riyadh HQ
+                resultCount: 2
+  /api/hr/employees/{employeeId}:
+    get:
+      operationId: employeeInfo
+      summary: Get employee info
+      description: Returns the employee's core profile, job details, manager relationship, and work assignment.
+      parameters:
+        - in: path
+          name: employeeId
+          required: true
+          schema:
+            type: string
+          description: Unique employee identifier.
+      responses:
+        '200':
+          description: Employee profile found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeInfo'
+              example:
+                employeeId: EMP-10452
+                workerNumber: "100452"
+                fullName: Sara Al-Harbi
+                preferredName: Sara
+                email: sara.alharbi@cntxt.com
+                phoneNumber: "+966-55-321-8821"
+                department: Finance
+                costCenter: FIN-410
+                jobTitle: Senior Financial Analyst
+                employmentType: FULL_TIME
+                employmentStatus: ACTIVE
+                hireDate: "2021-03-14"
+                manager:
+                  employeeId: EMP-10008
+                  fullName: Khalid Rahman
+                  email: khalid.rahman@cntxt.com
+                workLocation: Riyadh HQ
+  /api/hr/employees/{employeeId}/address:
+    get:
+      operationId: employeeAddress
+      summary: Get employee address
+      description: Returns the employee's primary residential and mailing address on file.
+      parameters:
+        - in: path
+          name: employeeId
+          required: true
+          schema:
+            type: string
+          description: Unique employee identifier.
+      responses:
+        '200':
+          description: Employee address found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeAddress'
+              example:
+                employeeId: EMP-10452
+                addressType: HOME
+                line1: "4312 Al Olaya Street"
+                line2: "Apartment 18"
+                district: Al Olaya
+                city: Riyadh
+                stateProvince: Riyadh Province
+                postalCode: "12214"
+                countryCode: SA
+                mailingSameAsHome: true
+  /api/hr/employees/{employeeId}/pay-info:
+    get:
+      operationId: employeePayInfo
+      summary: Get employee pay info
+      description: Returns payroll compensation details, bank routing metadata, and current pay schedule.
+      parameters:
+        - in: path
+          name: employeeId
+          required: true
+          schema:
+            type: string
+          description: Unique employee identifier.
+      responses:
+        '200':
+          description: Employee payroll information found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeePayInfo'
+              example:
+                employeeId: EMP-10452
+                payGroup: MIDDLE_EAST_MONTHLY
+                currency: SAR
+                annualBaseSalary: 228000
+                monthlyGrossPay: 19000
+                paymentMethod: BANK_TRANSFER
+                bankAccountLast4: "4481"
+                ibanMasked: "SA03 **** **** **** 4481"
+                payFrequency: MONTHLY
+                lastPayrollProcessedDate: "2026-03-27"
+  /api/hr/employees/{employeeId}/dependents:
+    get:
+      operationId: employeeDependents
+      summary: Get employee dependents
+      description: Returns spouse and child dependent records linked to the employee.
+      parameters:
+        - in: path
+          name: employeeId
+          required: true
+          schema:
+            type: string
+          description: Unique employee identifier.
+      responses:
+        '200':
+          description: Employee dependents found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  employeeId:
+                    type: string
+                  dependents:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Dependent'
+              example:
+                employeeId: EMP-10452
+                dependents:
+                  - dependentId: DEP-70031
+                    fullName: Abdullah Al-Harbi
+                    relationship: CHILD
+                    dateOfBirth: "2017-08-11"
+                    coveredUnderMedicalPlan: true
+                  - dependentId: DEP-70032
+                    fullName: Reem Al-Harbi
+                    relationship: SPOUSE
+                    dateOfBirth: "1991-04-22"
+                    coveredUnderMedicalPlan: true
+  /api/hr/employees/{employeeId}/benefits:
+    get:
+      operationId: employeeBenefits
+      summary: Get employee benefits
+      description: Returns the employee's enrolled benefits, coverage tier, and next renewal date.
+      parameters:
+        - in: path
+          name: employeeId
+          required: true
+          schema:
+            type: string
+          description: Unique employee identifier.
+      responses:
+        '200':
+          description: Employee benefits found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  employeeId:
+                    type: string
+                  benefits:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BenefitEnrollment'
+              example:
+                employeeId: EMP-10452
+                benefits:
+                  - benefitCode: MEDICAL_GOLD
+                    benefitName: Gold Medical Plan
+                    coverageLevel: EMPLOYEE_PLUS_FAMILY
+                    effectiveDate: "2026-01-01"
+                    renewalDate: "2027-01-01"
+                    providerName: Gulf Health Network
+                  - benefitCode: LIFE_STD
+                    benefitName: Standard Life Insurance
+                    coverageLevel: EMPLOYEE_ONLY
+                    effectiveDate: "2026-01-01"
+                    renewalDate: "2027-01-01"
+                    providerName: Aman Protection
+  /api/hr/employees/{employeeId}/time-off-balance:
+    get:
+      operationId: employeeTimeOffBalance
+      summary: Get employee time-off balance
+      description: Returns accrued and available leave balances for annual, sick, and emergency leave.
+      parameters:
+        - in: path
+          name: employeeId
+          required: true
+          schema:
+            type: string
+          description: Unique employee identifier.
+      responses:
+        '200':
+          description: Time-off balances found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  employeeId:
+                    type: string
+                  balances:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LeaveBalance'
+              example:
+                employeeId: EMP-10452
+                balances:
+                  - leaveType: ANNUAL
+                    accruedDays: 24
+                    usedDays: 7
+                    availableDays: 17
+                    asOfDate: "2026-04-01"
+                  - leaveType: SICK
+                    accruedDays: 10
+                    usedDays: 1
+                    availableDays: 9
+                    asOfDate: "2026-04-01"
+components:
+  schemas:
+    EmployeeSummary:
+      type: object
+      properties:
+        employeeId:
+          type: string
+        workerNumber:
+          type: string
+        fullName:
+          type: string
+        department:
+          type: string
+        jobTitle:
+          type: string
+        employmentStatus:
+          type: string
+        managerEmployeeId:
+          type: string
+        workLocation:
+          type: string
+    EmployeeInfo:
+      type: object
+      properties:
+        employeeId:
+          type: string
+        workerNumber:
+          type: string
+        fullName:
+          type: string
+        preferredName:
+          type: string
+        email:
+          type: string
+          format: email
+        phoneNumber:
+          type: string
+        department:
+          type: string
+        costCenter:
+          type: string
+        jobTitle:
+          type: string
+        employmentType:
+          type: string
+        employmentStatus:
+          type: string
+        hireDate:
+          type: string
+          format: date
+        manager:
+          $ref: '#/components/schemas/ManagerInfo'
+        workLocation:
+          type: string
+    ManagerInfo:
+      type: object
+      properties:
+        employeeId:
+          type: string
+        fullName:
+          type: string
+        email:
+          type: string
+          format: email
+    EmployeeAddress:
+      type: object
+      properties:
+        employeeId:
+          type: string
+        addressType:
+          type: string
+        line1:
+          type: string
+        line2:
+          type: string
+        district:
+          type: string
+        city:
+          type: string
+        stateProvince:
+          type: string
+        postalCode:
+          type: string
+        countryCode:
+          type: string
+        mailingSameAsHome:
+          type: boolean
+    EmployeePayInfo:
+      type: object
+      properties:
+        employeeId:
+          type: string
+        payGroup:
+          type: string
+        currency:
+          type: string
+        annualBaseSalary:
+          type: number
+          format: double
+        monthlyGrossPay:
+          type: number
+          format: double
+        paymentMethod:
+          type: string
+        bankAccountLast4:
+          type: string
+        ibanMasked:
+          type: string
+        payFrequency:
+          type: string
+        lastPayrollProcessedDate:
+          type: string
+          format: date
+    Dependent:
+      type: object
+      properties:
+        dependentId:
+          type: string
+        fullName:
+          type: string
+        relationship:
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        coveredUnderMedicalPlan:
+          type: boolean
+    BenefitEnrollment:
+      type: object
+      properties:
+        benefitCode:
+          type: string
+        benefitName:
+          type: string
+        coverageLevel:
+          type: string
+        effectiveDate:
+          type: string
+          format: date
+        renewalDate:
+          type: string
+          format: date
+        providerName:
+          type: string
+    LeaveBalance:
+      type: object
+      properties:
+        leaveType:
+          type: string
+        accruedDays:
+          type: number
+          format: double
+        usedDays:
+          type: number
+          format: double
+        availableDays:
+          type: number
+          format: double
+        asOfDate:
+          type: string
+          format: date

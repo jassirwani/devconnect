@@ -54,6 +54,31 @@
         <a id="tryOutBottom" class="btn btn-primary" href="/consumer-docs.html" target="_blank" rel="noreferrer">Try Out in Swagger</a>
     </div>
 
+    <section class="panel card" id="scopeBuilderPanel" hidden>
+        <h2>Requested HR Access Scope</h2>
+        <p class="small">Choose the HR endpoints your integration needs, then choose the response fields you want exposed for each endpoint.</p>
+        <div id="scopeBuilder" class="access-designer">
+            <aside class="access-designer-rail">
+                <div class="scope-builder-head">
+                    <div>
+                        <h3>Operation Access Designer</h3>
+                        <p class="small">Move through the HR operations and shape the exact response fields your app needs.</p>
+                    </div>
+                    <div class="scope-builder-actions">
+                        <button id="selectAllScopeBtn" class="btn" type="button">Select All</button>
+                        <button id="clearScopeBtn" class="btn btn-ghost" type="button">Clear</button>
+                    </div>
+                </div>
+                <p id="scopeSummary" class="small scope-summary"></p>
+                <div id="scopeEndpoints" class="operation-rail"></div>
+            </aside>
+            <div class="access-designer-main">
+                <div id="scopeWorkspace" class="scope-workspace"></div>
+            </div>
+        </div>
+        <p id="scopeBuilderHint" class="message"></p>
+    </section>
+
     <section class="panel card" id="subscriptionPanel">
         <h2>Subscribe to API</h2>
         <p class="small">Select an existing consuming app. Credentials are available on the Applications page for that app.</p>

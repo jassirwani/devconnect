@@ -1,6 +1,9 @@
 package com.portal.devconnect.dto.admin;
 
+import com.portal.devconnect.dto.portal.EndpointScopeSelection;
+
 import java.time.Instant;
+import java.util.List;
 
 public class AdminSubscriptionResponse {
     private final String appId;
@@ -11,6 +14,7 @@ public class AdminSubscriptionResponse {
     private final String apiName;
     private final String status;
     private final Instant requestedAt;
+    private final List<EndpointScopeSelection> endpointSelections;
 
     public AdminSubscriptionResponse(String appId,
                                      String appName,
@@ -19,7 +23,8 @@ public class AdminSubscriptionResponse {
                                      String apiId,
                                      String apiName,
                                      String status,
-                                     Instant requestedAt) {
+                                     Instant requestedAt,
+                                     List<EndpointScopeSelection> endpointSelections) {
         this.appId = appId;
         this.appName = appName;
         this.ownerId = ownerId;
@@ -28,6 +33,7 @@ public class AdminSubscriptionResponse {
         this.apiName = apiName;
         this.status = status;
         this.requestedAt = requestedAt;
+        this.endpointSelections = endpointSelections;
     }
 
     public String getAppId() {
@@ -60,5 +66,9 @@ public class AdminSubscriptionResponse {
 
     public Instant getRequestedAt() {
         return requestedAt;
+    }
+
+    public List<EndpointScopeSelection> getEndpointSelections() {
+        return endpointSelections;
     }
 }

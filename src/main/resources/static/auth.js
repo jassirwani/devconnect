@@ -4,8 +4,10 @@ const authMessage = document.getElementById('authMessage');
 const forgotPasswordLink = document.getElementById('forgotPasswordLink');
 const forgotPasswordPanel = document.getElementById('forgotPasswordPanel');
 const forgotEmail = document.getElementById('forgotEmail');
+const forgotResetCode = document.getElementById('forgotResetCode');
 const forgotNewPassword = document.getElementById('forgotNewPassword');
-const resetPasswordBtn = document.getElementById('resetPasswordBtn');
+const requestResetCodeBtn = document.getElementById('requestResetCodeBtn');
+const confirmResetPasswordBtn = document.getElementById('confirmResetPasswordBtn');
 
 if (isAuthenticated()) {
     window.location.href = authRedirectTarget();
@@ -61,12 +63,35 @@ forgotPasswordLink.addEventListener('click', () => {
     }
 });
 
-resetPasswordBtn.addEventListener('click', async () => {
+requestResetCodeBtn.addEventListener('click', async () => {
     const email = (forgotEmail.value || '').trim();
+    if (!email) {
+        setMessage(authMessage, 'Email is required to request reset code.', true);
+        return;
+    }
+
+    try {
+        const response = await apiFetch('/api/auth/forgot-password/request', {
+            method: 'POST',
+            body: JSON.stringify({ email })
+        });
+        setMessage(authMessage, response?.message || 'If account exists, reset code has been issued.');
+    } catch (error) {
+        setMessage(authMessage, error.message, true);
+    }
+});
+
+confirmResetPasswordBtn.addEventListener('click', async () => {
+    const email = (forgotEmail.value || '').trim();
+    const resetCode = (forgotResetCode.value || '').trim();
     const newPassword = (forgotNewPassword.value || '').trim();
 
-    if (!email || !newPassword) {
-        setMessage(authMessage, 'Email and new password are required.', true);
+    if (!email || !resetCode || !newPassword) {
+        setMessage(authMessage, 'Email, reset code, and new password are required.', true);
+        return;
+    }
+    if (!/^\d{6}$/.test(resetCode)) {
+        setMessage(authMessage, 'Reset code must be a 6-digit number.', true);
         return;
     }
     if (newPassword.length < 8) {
@@ -75,11 +100,12 @@ resetPasswordBtn.addEventListener('click', async () => {
     }
 
     try {
-        const response = await apiFetch('/api/auth/forgot-password', {
+        const response = await apiFetch('/api/auth/forgot-password/confirm', {
             method: 'POST',
-            body: JSON.stringify({ email, newPassword })
+            body: JSON.stringify({ email, resetCode, newPassword })
         });
         setMessage(authMessage, response?.message || 'Password reset successful. You can login now.');
+        forgotResetCode.value = '';
         forgotNewPassword.value = '';
     } catch (error) {
         setMessage(authMessage, error.message, true);

@@ -216,7 +216,8 @@ public class AdminPortalService {
                             subscription.getApiId(),
                             apiName,
                             normalize(subscription.getStatus(), DeveloperPortalService.SUB_STATUS_PENDING),
-                            subscription.getSubscribedAt()
+                            subscription.getSubscribedAt(),
+                            developerPortalService.parseEndpointSelections(subscription.getRequestedScope())
                     );
                 })
                 .toList();
@@ -234,7 +235,8 @@ public class AdminPortalService {
                 updated.getApiId(),
                 safeApiName(updated.getApiId()),
                 normalize(updated.getStatus(), DeveloperPortalService.SUB_STATUS_PENDING),
-                updated.getSubscribedAt()
+                updated.getSubscribedAt(),
+                developerPortalService.parseEndpointSelections(updated.getRequestedScope())
         );
     }
 

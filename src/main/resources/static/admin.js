@@ -105,6 +105,29 @@ function statusClass(status) {
     return 'status-chip status-chip-rejected';
 }
 
+function renderEndpointSelections(endpointSelections) {
+    if (!Array.isArray(endpointSelections) || !endpointSelections.length) {
+        return '';
+    }
+
+    return `
+        <div class="scope-preview">
+            <p class="small scope-preview-title">Requested Endpoint Scope</p>
+            ${endpointSelections.map((selection) => `
+                <div class="scope-preview-block">
+                    <p class="small"><strong>${escapeHtml(selection.method || '')} ${escapeHtml(selection.path || '')}</strong></p>
+                    <p class="small">${escapeHtml(selection.purpose || 'Scoped access request')}</p>
+                    <div class="response-field-list">
+                        ${(selection.responseFields || []).map((field) => `
+                            <span class="response-field-chip">${escapeHtml(field)}</span>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('')}
+        </div>
+    `;
+}
+
 function renderApis(apis) {
     adminApis.innerHTML = '';
     apis.forEach((api) => {
@@ -221,6 +244,7 @@ function renderSubscriptions(subscriptions) {
                 <p class="small">Owner: ${subscription.ownerEmail}</p>
                 <p><span class="${statusClass(subscription.status)}">${subscription.status}</span></p>
             </div>
+            ${renderEndpointSelections(subscription.endpointSelections)}
         `;
 
         const actions = decisionButtons(

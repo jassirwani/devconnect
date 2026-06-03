@@ -18,10 +18,12 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 public class ApiSpecCatalogService {
@@ -233,15 +235,21 @@ public class ApiSpecCatalogService {
                 EndpointData endpointData = isSwagger2
                         ? parseSwagger2Endpoint(operation, operationParameters, schemas)
                         : parseOpenApiEndpoint(operation, operationParameters, schemas);
+                String operationId = firstNonBlank(
+                        readText(operation, "operationId", ""),
+                        method.toLowerCase(Locale.ROOT) + "-" + slugify(path)
+                );
 
                 endpoints.add(new ApiEndpointDoc(
+                        operationId,
                         method.toUpperCase(Locale.ROOT),
                         path,
                         endpointData.purpose,
                         endpointData.requestBody,
                         endpointData.responseBody,
                         endpointData.pathParams,
-                        endpointData.queryParams
+                        endpointData.queryParams,
+                        endpointData.responseFields
                 ));
             }
         }
@@ -265,6 +273,7 @@ public class ApiSpecCatalogService {
         JsonNode response = pickSuccessResponse(responses);
         JsonNode content = response == null ? null : response.get("content");
         data.responseBody = extractBodyExample(content, schemas);
+        data.responseFields = extractResponseFields(content, schemas);
 
         return data;
     }
@@ -295,6 +304,7 @@ public class ApiSpecCatalogService {
         JsonNode schema = response == null ? null : response.get("schema");
         String schemaText = renderSchema(schema, schemas);
         data.responseBody = schemaText.isBlank() ? "No response body example available" : schemaText;
+        data.responseFields = extractResponseFieldsFromSchema(schema, schemas);
 
         return data;
     }
@@ -342,9 +352,7 @@ public class ApiSpecCatalogService {
             return "No request body";
         }
 
-        JsonNode mediaType = contentNode.has("application/json")
-                ? contentNode.get("application/json")
-                : contentNode.elements().hasNext() ? contentNode.elements().next() : null;
+        JsonNode mediaType = firstMediaType(contentNode);
 
         if (mediaType == null || mediaType.isMissingNode()) {
             return "No request body";
@@ -366,6 +374,134 @@ public class ApiSpecCatalogService {
         JsonNode schema = mediaType.get("schema");
         String schemaText = renderSchema(schema, schemas);
         return schemaText.isBlank() ? "No request body" : schemaText;
+    }
+
+    private List<String> extractResponseFields(JsonNode contentNode, JsonNode schemas) {
+        if (contentNode == null || !contentNode.isObject()) {
+            return List.of();
+        }
+
+        JsonNode mediaType = firstMediaType(contentNode);
+        if (mediaType == null || mediaType.isMissingNode()) {
+            return List.of();
+        }
+
+        JsonNode example = mediaType.get("example");
+        if (example != null && !example.isMissingNode()) {
+            return collectExampleFields(example);
+        }
+
+        JsonNode examples = mediaType.get("examples");
+        if (examples != null && examples.isObject() && examples.fields().hasNext()) {
+            JsonNode first = examples.fields().next().getValue().get("value");
+            if (first != null && !first.isMissingNode()) {
+                return collectExampleFields(first);
+            }
+        }
+
+        return extractResponseFieldsFromSchema(mediaType.get("schema"), schemas);
+    }
+
+    private List<String> extractResponseFieldsFromSchema(JsonNode schema, JsonNode schemas) {
+        if (schema == null || schema.isMissingNode()) {
+            return List.of();
+        }
+
+        Set<String> fields = new LinkedHashSet<>();
+        collectSchemaFields(resolveRef(schema, schemas), "", schemas, fields);
+        return List.copyOf(fields);
+    }
+
+    private List<String> collectExampleFields(JsonNode example) {
+        Set<String> fields = new LinkedHashSet<>();
+        collectExampleFields(example, "", fields);
+        return List.copyOf(fields);
+    }
+
+    private void collectExampleFields(JsonNode node, String prefix, Set<String> fields) {
+        if (node == null || node.isMissingNode() || node.isNull()) {
+            if (!prefix.isBlank()) {
+                fields.add(prefix);
+            }
+            return;
+        }
+
+        if (node.isObject()) {
+            Iterator<Map.Entry<String, JsonNode>> iterator = node.fields();
+            if (!iterator.hasNext() && !prefix.isBlank()) {
+                fields.add(prefix);
+                return;
+            }
+            while (iterator.hasNext()) {
+                Map.Entry<String, JsonNode> field = iterator.next();
+                String childPrefix = prefix.isBlank() ? field.getKey() : prefix + "." + field.getKey();
+                collectExampleFields(field.getValue(), childPrefix, fields);
+            }
+            return;
+        }
+
+        if (node.isArray()) {
+            String arrayPrefix = prefix.isBlank() ? "items[]" : prefix + "[]";
+            if (node.isEmpty()) {
+                fields.add(arrayPrefix);
+                return;
+            }
+            collectExampleFields(node.get(0), arrayPrefix, fields);
+            return;
+        }
+
+        if (!prefix.isBlank()) {
+            fields.add(prefix);
+        }
+    }
+
+    private void collectSchemaFields(JsonNode schema, String prefix, JsonNode schemas, Set<String> fields) {
+        JsonNode resolved = resolveRef(schema, schemas);
+        if (resolved == null || resolved.isMissingNode()) {
+            if (!prefix.isBlank()) {
+                fields.add(prefix);
+            }
+            return;
+        }
+
+        String type = readText(resolved, "type", "");
+        if ("array".equals(type)) {
+            String arrayPrefix = prefix.isBlank() ? "items[]" : prefix + "[]";
+            JsonNode items = resolved.get("items");
+            if (items == null || items.isMissingNode()) {
+                fields.add(arrayPrefix);
+                return;
+            }
+            collectSchemaFields(items, arrayPrefix, schemas, fields);
+            return;
+        }
+
+        JsonNode properties = resolved.get("properties");
+        if ("object".equals(type) || (properties != null && properties.isObject())) {
+            if (properties == null || !properties.isObject() || !properties.fields().hasNext()) {
+                if (!prefix.isBlank()) {
+                    fields.add(prefix);
+                }
+                return;
+            }
+            Iterator<Map.Entry<String, JsonNode>> iterator = properties.fields();
+            while (iterator.hasNext()) {
+                Map.Entry<String, JsonNode> field = iterator.next();
+                String childPrefix = prefix.isBlank() ? field.getKey() : prefix + "." + field.getKey();
+                collectSchemaFields(field.getValue(), childPrefix, schemas, fields);
+            }
+            return;
+        }
+
+        if (!prefix.isBlank()) {
+            fields.add(prefix);
+        }
+    }
+
+    private JsonNode firstMediaType(JsonNode contentNode) {
+        return contentNode.has("application/json")
+                ? contentNode.get("application/json")
+                : contentNode.elements().hasNext() ? contentNode.elements().next() : null;
     }
 
     private String renderSchema(JsonNode schema, JsonNode schemas) {
@@ -539,6 +675,7 @@ public class ApiSpecCatalogService {
         private String responseBody;
         private final List<String> pathParams = new ArrayList<>();
         private final List<String> queryParams = new ArrayList<>();
+        private List<String> responseFields = List.of();
     }
 
     private static class CatalogEntry {
